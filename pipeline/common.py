@@ -1,0 +1,53 @@
+"""Shared helpers: config loading, paths, small utilities."""
+from __future__ import annotations
+
+import time
+from pathlib import Path
+
+import requests
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG_PATH = ROOT / "config" / "corridor.yaml"
+
+DATA = ROOT / "data"
+RAW = DATA / "raw"
+INTERIM = DATA / "interim"
+PROCESSED = DATA / "processed"
+
+for _p in (RAW, INTERIM, PROCESSED):
+    _p.mkdir(parents=True, exist_ok=True)
+
+
+def load_config(path: Path = CONFIG_PATH) -> dict:
+    with open(path, encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+def get_with_retry(url: str, params: dict | None = None, retries: int = 4,
+                   timeout: int = 120, stream: bool = False) -> requests.Response:
+    """GET with simple exponential backoff (handles 429 / flaky APIs)."""
+    last_err: Exception | None = None
+    for attempt in range(retries):
+        try:
+            r = requests.get(url, params=params, timeout=timeout, stream=stream)
+            if r.status_code == 429:
+                wait = 2 ** attempt * 5
+                print(f"  rate limited, waiting {wait}s ...")
+                time.sleep(wait)
+                continue
+            r.raise_for_status()
+            return r
+        except requests.RequestException as e:  # noqa: PERF203
+            last_err = e
+            time.sleep(2 ** attempt)
+    raise RuntimeError(f"GET failed after {retries} tries: {url}") from last_err
+
+
+def find_col(columns, *candidates: str) -> str | None:
+    """Return the first column whose lowercase name matches any candidate."""
+    lower = {c.lower(): c for c in columns}
+    for cand in candidates:
+        if cand.lower() in lower:
+            return lower[cand.lower()]
+    return None

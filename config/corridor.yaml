@@ -1,0 +1,36 @@
+# Corridor config — MVP covers ONE corridor. Change this file to add more later.
+name: rishikesh_kedarnath
+description: Rishikesh -> Devprayag -> Srinagar -> Rudraprayag -> Gaurikund (road head for Kedarnath)
+
+# Route waypoints (lat, lon). Road ends at Gaurikund; Kedarnath itself is a trek.
+waypoints:
+  - { name: Rishikesh,   lat: 30.0869, lon: 78.2676 }
+  - { name: Devprayag,   lat: 30.1458, lon: 78.5986 }
+  - { name: Srinagar,    lat: 30.2239, lon: 78.7836 }
+  - { name: Rudraprayag, lat: 30.2844, lon: 78.9811 }
+  - { name: Gaurikund,   lat: 30.6526, lon: 79.0255 }
+
+# Bounding box used for all downloads (min_lon, min_lat, max_lon, max_lat)
+bbox: [78.15, 29.95, 79.15, 30.80]
+
+# Metric CRS for distances / segmenting (UTM zone 44N covers Uttarakhand)
+metric_crs: "EPSG:32644"
+
+roads:
+  corridor_buffer_m: 1500      # keep roads within this distance of the main route
+  segment_length_m: 500        # unit of prediction
+  highway_types: [trunk, primary, secondary]   # main roads only for MVP
+
+terrain:
+  dem_source: copernicus_glo30   # falls back to glo90 if a tile is missing
+  sample_buffer_m: 150           # stats computed over the slope ABOVE/around each segment
+
+landslides:
+  match_distance_m: 500          # an event within this distance of a segment labels it
+  start_year: 2007
+
+rainfall:
+  start_date: "2007-01-01"
+  end_date: "2025-12-31"
+  grid_step_deg: 0.05            # rainfall sample points (~5 km); segments use nearest point
+  windows_days: [1, 3, 7, 15, 30]
