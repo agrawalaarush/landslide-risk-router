@@ -18,6 +18,18 @@ PROCESSED = DATA / "processed"
 for _p in (RAW, INTERIM, PROCESSED):
     _p.mkdir(parents=True, exist_ok=True)
 
+# OSMnx: print progress (so long waits don't look frozen) and cache responses on disk,
+# so a re-run after Ctrl+C / a crash doesn't re-download everything.
+try:
+    import osmnx as ox
+    ox.settings.log_console = True
+    ox.settings.use_cache = True
+    ox.settings.cache_folder = str(RAW / "osm_cache")
+    ox.settings.requests_timeout = 300
+    ox.settings.max_query_area_size = 5e9  # main-roads-only query is light; keep it to 1 request
+except ImportError:  # pragma: no cover
+    pass
+
 
 def load_config(path: Path = CONFIG_PATH) -> dict:
     with open(path, encoding="utf-8") as f:

@@ -2,7 +2,7 @@
 
 Per-road-segment landslide risk forecasting + safer route suggestions for Uttarakhand hill roads, on a 3D Cesium map.
 
-> **Status:** Week 1 — data pipeline. MVP corridor: **Rishikesh → Kedarnath (Gaurikund road head)**.
+> **Status:** Week 1 done (data pipeline). Next: regional training grid. MVP corridor: **Rishikesh → Kedarnath (Gaurikund road head)**.
 
 ## Why
 Monsoon landslides block Uttarakhand roads every year. Existing maps show closures *after* they happen. This project estimates *where and when* risk is high, so travellers and operators can plan ahead.
@@ -57,7 +57,7 @@ Geo libs on Windows: if `pip install` fails for rasterio/geopandas, use conda:
 | Rainfall | ERA5 reanalysis via Open-Meteo archive API | CC BY 4.0 |
 
 ## Roadmap
-- [ ] **W1** Data pipeline for one corridor
+- [x] **W1** Data pipeline for one corridor
 - [ ] **W2** Training set (segment × day), baseline model, spatial/temporal CV
 - [ ] **W3** Rain features, tuning, SHAP explanations
 - [ ] **W4** FastAPI: risk + risk-aware routing endpoints

@@ -17,6 +17,7 @@ bbox: [78.15, 29.95, 79.15, 30.80]
 metric_crs: "EPSG:32644"
 
 roads:
+  download_buffer_m: 10000     # OSM download area = this buffer around the waypoint line
   corridor_buffer_m: 1500      # keep roads within this distance of the main route
   segment_length_m: 500        # unit of prediction
   highway_types: [trunk, primary, secondary]   # main roads only for MVP
@@ -32,5 +33,5 @@ landslides:
 rainfall:
   start_date: "2007-01-01"
   end_date: "2025-12-31"
-  grid_step_deg: 0.05            # rainfall sample points (~5 km); segments use nearest point
+  grid_step_deg: 0.1             # ~10 km = native resolution of the rain data (finer just duplicates it)
   windows_days: [1, 3, 7, 15, 30]

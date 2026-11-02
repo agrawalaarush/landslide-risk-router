@@ -14,17 +14,31 @@ from shapely.ops import linemerge, substring, unary_union
 from common import INTERIM, RAW, load_config
 
 
+def download_area(cfg: dict):
+    """Buffer around the straight waypoint line (~10x smaller than the full bbox,
+    so OSMnx sends one Overpass query instead of several rate-limited ones)."""
+    line = LineString([(w["lon"], w["lat"]) for w in cfg["waypoints"]])
+    buf = cfg["roads"].get("download_buffer_m", 10000)
+    area = gpd.GeoSeries([line], crs="EPSG:4326").to_crs(cfg["metric_crs"]).buffer(buf)
+    return area.to_crs("EPSG:4326").iloc[0]
+
+
 def fetch_graph(cfg: dict) -> nx.MultiDiGraph:
-    min_lon, min_lat, max_lon, max_lat = cfg["bbox"]
+    cached = RAW / "osm_roads.graphml"
+    if cached.exists():
+        print(f"Using cached road graph: {cached.name} (delete it to re-download)")
+        return ox.load_graphml(cached)
     types = "|".join(cfg["roads"]["highway_types"])
-    print(f"Downloading OSM roads ({types}) for bbox {cfg['bbox']} ...")
-    g = ox.graph_from_bbox(
-        bbox=(min_lon, min_lat, max_lon, max_lat),
+    print(f"Downloading OSM roads ({types}) around the corridor ... "
+          "(can take a few minutes; pauses are normal rate limiting)")
+    g = ox.graph_from_polygon(
+        download_area(cfg),
         custom_filter=f'["highway"~"{types}"]',
         simplify=True,
         retain_all=False,
     )
-    ox.save_graphml(g, RAW / "osm_roads.graphml")
+    ox.save_graphml(g, cached)
+    print(f"Got {len(g.nodes)} nodes, {len(g.edges)} edges")
     return g
 
 

@@ -11,6 +11,7 @@ import io
 
 import geopandas as gpd
 import pandas as pd
+import requests
 
 from common import INTERIM, RAW, find_col, get_with_retry, load_config
 
@@ -32,7 +33,7 @@ def load_glc(bbox) -> gpd.GeoDataFrame:
     size = find_col(df.columns, "landslide_size", "size")
     acc = find_col(df.columns, "location_accuracy")
     out = pd.DataFrame({
-        "date": pd.to_datetime(df[date], errors="coerce").dt.tz_localize(None),
+        "date": pd.to_datetime(df[date], errors="coerce", format="mixed"),
         "lat": df[lat], "lon": df[lon],
         "trigger": df[trig] if trig else None,
         "size": df[size] if size else None,
@@ -42,27 +43,48 @@ def load_glc(bbox) -> gpd.GeoDataFrame:
     return _clip(out, bbox)
 
 
+def _coolr_get(params: dict) -> dict:
+    """One COOLR request; raises with the server's actual reason so failures are debuggable."""
+    try:
+        r = requests.get(COOLR_QUERY, params=params, timeout=120)
+    except requests.RequestException as e:
+        raise RuntimeError(f"network error: {e}") from e
+    if r.status_code != 200:
+        raise RuntimeError(f"HTTP {r.status_code}: {r.text[:300]}")
+    try:
+        js = r.json()
+    except ValueError as e:
+        raise RuntimeError(f"not JSON: {r.text[:300]}") from e
+    if "error" in js:
+        raise RuntimeError(f"ArcGIS error: {js['error']}")
+    return js
+
+
 def load_coolr(bbox) -> gpd.GeoDataFrame:
     print("Querying NASA COOLR ...")
     min_lon, min_lat, max_lon, max_lat = bbox
+    base = {
+        "where": "1=1", "outFields": "*", "f": "geojson", "outSR": 4326, "inSR": 4326,
+        "geometry": f"{min_lon},{min_lat},{max_lon},{max_lat}",
+        "geometryType": "esriGeometryEnvelope", "spatialRel": "esriSpatialRelIntersects",
+    }
     feats, offset = [], 0
-    while True:
-        params = {
-            "where": "1=1", "outFields": "*", "f": "geojson", "outSR": 4326, "inSR": 4326,
-            "geometry": f"{min_lon},{min_lat},{max_lon},{max_lat}",
-            "geometryType": "esriGeometryEnvelope", "spatialRel": "esriSpatialRelIntersects",
-            "resultOffset": offset, "resultRecordCount": 1000,
-        }
+    try:
+        while True:
+            page = _coolr_get({**base, "resultOffset": offset, "resultRecordCount": 1000})
+            batch = page.get("features", [])
+            feats += batch
+            if len(batch) < 1000:
+                break
+            offset += 1000
+    except RuntimeError as e:
+        print(f"  COOLR paged query failed: {e}")
+        print("  retrying without paging ...")
         try:
-            page = get_with_retry(COOLR_QUERY, params=params).json()
-        except RuntimeError as e:
-            print(f"  COOLR unavailable ({e}); continuing with GLC only")
-            break
-        batch = page.get("features", [])
-        feats += batch
-        if len(batch) < 1000:
-            break
-        offset += 1000
+            feats = _coolr_get(base).get("features", [])
+        except RuntimeError as e2:
+            print(f"  COOLR unavailable: {e2}\n  continuing with GLC only")
+            feats = []
     if not feats:
         return gpd.GeoDataFrame(columns=["date", "lat", "lon", "source", "geometry"],
                                 geometry="geometry", crs="EPSG:4326")
@@ -116,6 +138,9 @@ def main() -> None:
 
     ev = pd.concat([load_glc(bbox), load_coolr(bbox)], ignore_index=True)
     ev = gpd.GeoDataFrame(ev, geometry="geometry", crs="EPSG:4326")
+    ev["date"] = pd.to_datetime(ev["date"], errors="coerce", format="mixed")
+    if getattr(ev["date"].dt, "tz", None) is not None:
+        ev["date"] = ev["date"].dt.tz_localize(None)
     ev = ev[ev.date.isna() | (ev.date >= start)]
     ev = dedupe(ev, crs)
     ev.insert(0, "event_id", [f"E{i:04d}" for i in range(len(ev))])
