@@ -1,0 +1,121 @@
+:root {
+  --silt: #dce3dd;       /* glacial-silt grey-green: the Alaknanda in spate */
+  --silt-deep: #c5d0c8;
+  --ink: #1f2a30;
+  --ink-soft: #4c5a60;
+  --rain: #3f7ca6;
+  --white: #fbfcfa;
+  --panel-w: 400px;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; }
+body { background: #2e3b41; }
+button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--rain); outline-offset: 2px; }
+
+.app { position: relative; height: 100%; overflow: hidden; }
+.map { position: absolute; inset: 0 0 0 var(--panel-w); }
+.map .cesium-viewer-bottom { left: 8px; }
+.map-failed { color: var(--silt); max-width: 30em; margin: 40vh auto 0; text-align: center; padding: 0 20px; }
+
+.panel {
+  position: absolute; inset: 0 auto 0 0; width: var(--panel-w); overflow-y: auto;
+  background: var(--silt); padding: 22px 24px 28px; display: flex; flex-direction: column; gap: 18px;
+  border-right: 1px solid var(--silt-deep);
+}
+.panel > * { flex-shrink: 0; }
+.brand h1 { font: 700 27px/1.1 "Barlow Semi Condensed", sans-serif; margin: 0 0 6px; letter-spacing: -0.2px; }
+.brand p { margin: 0; color: var(--ink-soft); font-size: 14px; }
+
+.modes { display: flex; border: 1.5px solid var(--ink); border-radius: 6px; overflow: hidden; }
+.modes button { flex: 1; padding: 7px 6px; border: 0; background: transparent; cursor: pointer; font-weight: 500; font-size: 14px; }
+.modes button + button { border-left: 1.5px solid var(--ink); }
+.modes button.on { background: var(--ink); color: var(--silt); }
+
+.note, .replay { margin: 0; font-size: 14px; color: var(--ink-soft); }
+.replay { padding-left: 10px; border-left: 3px solid var(--rain); }
+.error { background: #f3e3df; border: 1px solid #c98b7e; border-radius: 6px; padding: 10px 12px; }
+.error p { margin: 0 0 8px; }
+.error button { border: 1.5px solid var(--ink); background: var(--white); border-radius: 5px; padding: 5px 10px; cursor: pointer; }
+
+.verdict .when { margin: 0 0 4px; color: var(--ink-soft); font-size: 14px; }
+.verdict h2 { font: 600 31px/1.08 "Barlow Semi Condensed", sans-serif; margin: 0 0 10px; padding-left: 12px; border-left: 7px solid; }
+.verdict p:last-child { margin: 0; max-width: 34em; }
+
+.strip { display: flex; gap: 4px; }
+.day { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 5px;
+  background: transparent; border: 1.5px solid transparent; border-radius: 6px; cursor: pointer; }
+.day:hover { border-color: var(--silt-deep); }
+.day.on { border-color: var(--ink); background: var(--white); }
+.day .rain { width: 9px; background: var(--rain); border-radius: 2px 2px 0 0; margin-top: auto; }
+.day .block { width: 100%; max-width: 34px; height: 22px; border-radius: 3px; }
+.day .dname { font-size: 12px; color: var(--ink-soft); }
+.day .dnum { font: 600 16px/1 "Barlow Semi Condensed", sans-serif; }
+.strip { min-height: 92px; align-items: stretch; }
+.best { margin: 8px 0 0; font-size: 14px; color: var(--ink-soft); }
+.best strong { color: var(--ink); }
+
+.route h3, .card h4 { font: 600 18px/1.2 "Barlow Semi Condensed", sans-serif; margin: 0 0 8px; }
+.pick { display: flex; gap: 10px; }
+.pick label { flex: 1; display: flex; flex-direction: column; font-size: 13px; color: var(--ink-soft); gap: 3px; }
+.pick select { padding: 7px 8px; border: 1.5px solid var(--ink); border-radius: 5px; background: var(--white); color: var(--ink); font-size: 15px; }
+.trip { margin-top: 14px; }
+.trip-head { margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.calm { margin: 0; color: var(--ink-soft); }
+
+/* the signature: risky stretches drawn as Indian highway milestones */
+.stones { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.stone { width: 76px; padding: 0 0 7px; display: flex; flex-direction: column; align-items: center; cursor: pointer;
+  background: var(--white); border: 1.5px solid var(--ink); border-radius: 38px 38px 5px 5px; overflow: hidden; }
+.stone:hover { transform: translateY(-2px); }
+.stone .cap { width: 100%; padding: 9px 0 3px; font-size: 11px; font-weight: 600; text-align: center; }
+.stone .kml { font-size: 11px; color: var(--ink-soft); margin-top: 3px; line-height: 1; }
+.stone .km { font: 700 26px/1.05 "Barlow Semi Condensed", sans-serif; }
+.stone .to { font-size: 11px; color: var(--ink-soft); }
+@media (prefers-reduced-motion: reduce) { .stone:hover { transform: none; } }
+
+.badge { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 13px; font-weight: 600; }
+
+.toggle { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; cursor: pointer; }
+.toggle input { margin-top: 3px; accent-color: var(--ink); }
+.legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
+.legend span { display: inline-block; width: 22px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+
+.how { border-top: 1px solid var(--silt-deep); padding-top: 12px; font-size: 14px; }
+.how summary { cursor: pointer; font-weight: 600; }
+.how table { border-collapse: collapse; margin: 6px 0; width: 100%; }
+.how th, .how td { text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--silt-deep); font-weight: 500; }
+.how td:last-child { color: var(--ink-soft); }
+.fine { font-size: 13px; color: var(--ink-soft); }
+.how a { color: var(--ink); }
+
+.card {
+  position: absolute; right: 18px; bottom: 34px; width: 340px; max-height: calc(100% - 60px); overflow-y: auto;
+  background: var(--white); border: 1.5px solid var(--ink); border-radius: 8px; padding: 16px 18px; z-index: 5;
+}
+.card .close { position: absolute; top: 6px; right: 8px; border: 0; background: none; font-size: 24px; cursor: pointer; line-height: 1; }
+.card .where { margin: 0 24px 4px 0; color: var(--ink-soft); font-size: 14px; }
+.card h3 { font: 600 20px/1.2 "Barlow Semi Condensed", sans-serif; margin: 0 0 14px; }
+.card h4 { font-size: 15px; margin: 12px 0 6px; }
+.drivers { list-style: none; padding: 0; margin: 0; display: grid; gap: 7px; }
+.drivers .dl { display: block; font-size: 13px; }
+.drivers .bar { display: block; height: 7px; border-radius: 3px; margin-top: 2px; }
+.drivers .bar.up { background: #d2582a; }
+.drivers .bar.down { background: #a9bcae; }
+.terrain { margin: 0; padding-left: 18px; font-size: 14px; }
+.spark { display: flex; gap: 3px; }
+.spark button { flex: 1; height: 18px; border: 0; border-radius: 2px; cursor: pointer; opacity: 0.75; }
+.spark button.on { opacity: 1; outline: 2px solid var(--ink); outline-offset: 1px; }
+
+@media (max-width: 760px) {
+  :root { --panel-w: 100%; }
+  .app { overflow: auto; }
+  .map { position: relative; inset: auto; height: 48vh; }
+  .panel { position: relative; width: 100%; inset: auto; border-right: 0; padding: 18px 16px 24px; }
+  .card { position: fixed; left: 10px; right: 10px; bottom: 10px; width: auto; max-height: 60vh; }
+}

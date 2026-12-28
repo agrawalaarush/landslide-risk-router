@@ -121,6 +121,7 @@ def outlook(mode: str = "live"):
             "high_km": round(float(art.lengths[m][np.isin(lv, ["high", "very_high"])].sum() / 1000), 1),
             "very_high_km": round(float(art.lengths[m][lv == "very_high"].sum() / 1000), 1),
             "mean_rain_3d": round(float(r.X.loc[m, "rain_3d"].mean()), 1),
+            "mean_rain_mm": round(float(r.X.loc[m, "rain_mm"].mean()), 1),
             "worst_segment": art.seg_ids[worst],
         })
     future = [x for x in days if not s["today"] or x["date"] >= s["today"]]
