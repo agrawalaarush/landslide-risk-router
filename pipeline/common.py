@@ -1,6 +1,7 @@
 """Shared helpers: config loading, paths, small utilities."""
 from __future__ import annotations
 
+import os
 import time
 from pathlib import Path
 
@@ -10,7 +11,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "config" / "corridor.yaml"
 
-DATA = ROOT / "data"
+# LRR_DATA lets tests run the pipeline on synthetic data without touching your real data/
+DATA = Path(os.environ.get("LRR_DATA", ROOT / "data"))
 RAW = DATA / "raw"
 INTERIM = DATA / "interim"
 PROCESSED = DATA / "processed"

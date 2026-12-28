@@ -35,3 +35,28 @@ rainfall:
   end_date: "2025-12-31"
   grid_step_deg: 0.1             # ~10 km = native resolution of the rain data (finer just duplicates it)
   windows_days: [1, 3, 7, 15, 30]
+
+# ---- Week 2+: train on the whole Garhwal region, then apply to the corridor ----
+region:
+  name: garhwal
+  bbox: [77.80, 29.85, 80.10, 31.30]   # Dehradun, Tehri, Uttarkashi, Rudraprayag, Chamoli, Pauri
+  dem_res_m: 90                        # GLO-90 is plenty for 1 km cells and ~10x lighter than GLO-30
+  cell_m: 990                          # 11 x 90 m pixels per cell (~1 km)
+  osm_road_types: [trunk, primary, secondary, tertiary]
+
+labels:
+  nasa_max_accuracy_km: 1              # NASA points vaguer than this are too fuzzy for 1 km cells
+  gsi_dir: raw/gsi                     # i.e. data/raw/gsi: drop GSI Bhukosh downloads here (zip/shp/kml/geojson)
+  coolr_dir: raw/coolr                 # i.e. data/raw/coolr: optional COOLR CSVs from landslides.nasa.gov
+
+region_rain:
+  grid_step_deg: 0.25                  # ERA5 native grid
+  start_date: "2007-01-01"
+  end_date: "2025-12-31"
+
+model:
+  block_km: 20                         # spatial CV blocks (stops neighbouring cells leaking into tests)
+  folds: 5
+  neg_per_event: 30                    # random (cell, day) "no landslide" samples per dated event
+  test_from_year: 2016                 # temporal split for the trigger model
+  random_state: 42
