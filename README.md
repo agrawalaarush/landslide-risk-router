@@ -1,70 +1,90 @@
 # Landslide Risk Router
 
-Per-road-segment landslide risk forecasting + safer route suggestions for Uttarakhand hill roads, on a 3D Cesium map.
+Landslide risk for the **Rishikesh → Kedarnath road (NH-7 / NH-107)**, segment by segment, for the next 7 days, on a 3D map of the Garhwal Himalaya.
 
-> **Status:** Week 1 done (data pipeline). Next: regional training grid. MVP corridor: **Rishikesh → Kedarnath (Gaurikund road head)**.
+> **Live demo:** _link added after deploy_. ⚠️ Risk estimates from a statistical model, not a safety guarantee. Always follow official advisories.
 
 ## Why
-Monsoon landslides block Uttarakhand roads every year. Existing maps show closures *after* they happen. This project estimates *where and when* risk is high, so travellers and operators can plan ahead.
+Every monsoon, landslides cut the Char Dham roads. Maps show a closure only after it happens. This app answers the question a driver actually has: *is it safe to drive this road this week, and where is the danger?*
 
-⚠️ Risk estimates only, not a guarantee of safety. Always follow official advisories.
+## What it does
+| Feature | How |
+|---|---|
+| 7-day risk outlook | Rain forecast (Open-Meteo) + the last 30 days of rain → risk level per 500 m of road |
+| Where the danger is | Risky stretches listed as km-from-start "milestones"; click to fly there |
+| Why it's risky | Per-segment drivers: which rain window and which terrain factors push the risk up |
+| Best day to travel | Day with the lowest worst-stretch risk in the forecast |
+| Historical replays | June 2013 Kedarnath disaster, wettest spell since 2015 |
 
 ## How it works
 ```
-Rain forecast ─┐
-DEM terrain ───┼─► features per 500 m road segment ─► XGBoost ─► risk score ─► PostGIS
-Landslide hist ┘                                                        │
-                           React + Cesium ◄── FastAPI (route, risk, explain) ◄┘
+Terrain (Copernicus DEM) ──┐
+Rivers, roads (OSM) ───────┼─► 1 km cells across Garhwal ─► Model 1: susceptibility ─┐
+GSI + NASA landslide maps ─┘                                 (where slides happen)   ├─► risk per road segment per day
+Rain history (ERA5) + dated landslides ───────────────────► Model 2: rain trigger ──┘        │
+                                                             (when they happen)               ▼
+                     React + CesiumJS (3D map) ◄──── FastAPI ◄── live forecast / replays
 ```
+Two-stage design (terrain susceptibility × rainfall trigger), the same idea as NASA's LHASA. Details and design choices: [ml/README.md](ml/README.md).
 
-## Repo layout
+## Results
+Validated honestly: terrain model with **20 km spatial-block CV**, rain model on **later years it never saw**, each against a simple baseline.
+
+| Model | Score | Baseline |
+|---|---|---|
+| Terrain susceptibility | _ROC AUC after real run_ | slope alone |
+| Rain trigger | _ROC AUC after real run_ | 3-day rain alone |
+
+Full numbers: `ml/outputs/*.json` (and in the app under "How this works").
+
+## Repo
 | Folder | What |
 |---|---|
-| `config/` | Corridor definition (bbox, waypoints, segment length, data windows) |
-| `pipeline/` | Data download + feature building scripts (`s01` → `s05`) |
-| `ml/` | Training set, models, evaluation (week 2–3) |
-| `backend/` | FastAPI service (week 4) |
-| `frontend/` | React + CesiumJS app (week 5) |
-| `notebooks/` | Exploration |
-| `data/` | Generated; git-ignored |
+| `config/` | Corridor + region definition, model settings |
+| `pipeline/` | Week 1 corridor data (`run_week1.py`), Week 2 regional data + training (`run_week2.py`) |
+| `ml/` | The two models and artifact export |
+| `backend/` | FastAPI service ([endpoints](backend/README.md)); `artifacts/` = trained models + road data |
+| `frontend/` | React + TypeScript + CesiumJS app |
+| `tests/` | Synthetic-world end-to-end tests (no network) |
 
-## Week 1 pipeline
-| Step | Script | Output |
-|---|---|---|
-| 1 | `s01_roads.py` | OSM roads in corridor → ~500 m segments (`segments.gpkg`) |
-| 2 | `s02_terrain.py` | Copernicus DEM → slope, aspect, curvature, relief, distance to river per segment |
-| 3 | `s03_landslides.py` | NASA GLC + COOLR events → matched to segments |
-| 4 | `s04_rainfall.py` | ERA5 daily rain (Open-Meteo) + 3/7/15/30-day totals + antecedent index |
-| 5 | `s05_sanity_map.py` | `week1_map.html` to eyeball everything |
-
-### Run it
+## Run it
 ```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate   |   macOS/Linux: source .venv/bin/activate
+# 1. data + models (first run ~1 h, mostly downloads; everything is cached)
+python -m venv .venv && .venv\Scripts\activate     # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 cd pipeline
-python run_week1.py          # or: python run_week1.py 3 4
-```
-Geo libs on Windows: if `pip install` fails for rasterio/geopandas, use conda:
-`conda create -n lrr -c conda-forge python=3.12 geopandas rasterio osmnx` then `pip install -r requirements.txt`.
+python run_week1.py          # corridor: roads, terrain, rain
+python run_week2.py          # region: terrain, labels, rain, both models, API artifacts
+# put GSI Bhukosh landslide inventory downloads (zip/shp/kml) in data/raw/gsi/ first
 
-## Data sources
+# 2. API
+cd ../backend && pip install -r requirements.txt && uvicorn app.main:app --reload
+
+# 3. app
+cd ../frontend && npm install && npm run dev       # http://localhost:5173
+```
+Tests: `pytest -q tests` (builds a synthetic Garhwal and checks the models rediscover the planted rules).
+
+## Deploy (free)
+| Part | Where | Steps |
+|---|---|---|
+| API | Render | New → Blueprint → this repo (uses `render.yaml`) |
+| App | Vercel | New project → root `frontend/` → env `VITE_API_URL=<Render URL>` (optional `VITE_CESIUM_ION_TOKEN`) |
+
+## Data
 | Data | Source | Licence |
 |---|---|---|
-| Road network, rivers | OpenStreetMap (Overpass via OSMnx) | ODbL |
-| Elevation | Copernicus DEM GLO-30 / GLO-90 (AWS open data) | Copernicus licence |
-| Landslide events | NASA Global Landslide Catalog, NASA COOLR | NASA open data |
-| Rainfall | ERA5 reanalysis via Open-Meteo archive API | CC BY 4.0 |
+| Roads, rivers | OpenStreetMap | ODbL |
+| Elevation | Copernicus DEM GLO-30/GLO-90 | Copernicus licence |
+| Landslide inventory | Geological Survey of India, Bhukosh | GSI terms |
+| Dated landslides | NASA Global Landslide Catalog | NASA open data |
+| Rain history / forecast | ERA5 and forecast models via Open-Meteo | CC BY 4.0 |
+| Map imagery / terrain | Esri World Imagery and Elevation (or Cesium ion) | provider terms |
 
-## Roadmap
-- [x] **W1** Data pipeline for one corridor
-- [ ] **W2** Training set (segment × day), baseline model, spatial/temporal CV
-- [ ] **W3** Rain features, tuning, SHAP explanations
-- [ ] **W4** FastAPI: risk + risk-aware routing endpoints
-- [ ] **W5** React + Cesium frontend
-- [ ] **W6** Forecast refresh job, deploy, write-up + demo
+## Limitations
+- Landslide catalogues are incomplete and news-biased; dated events are few, so the rain model is the weaker half.
+- Rain data is coarse (~10–25 km) for mountain valleys; trained on ERA5, served on forecasts.
+- Risk is relative to ordinary monsoon days, not a calibrated probability.
+- Covers one corridor. The method transfers to any Himalayan road by changing `config/corridor.yaml`.
 
-## Known limitations
-- Landslide catalogs are incomplete (mostly news-reported events) → labels are noisy, negatives aren't truly "no landslide"
-- ERA5 rainfall is coarse (~10–25 km) for mountain terrain
-- Copernicus DEM is a surface model (includes trees/buildings)
+Built by Aarush Agrawal (B.Tech CSE, Full Stack AI, UPES).
