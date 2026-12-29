@@ -10,6 +10,7 @@ Output: data/interim/cells.parquet, data/interim/cell_grid.json, data/interim/re
 from __future__ import annotations
 
 import math
+import time
 
 import geopandas as gpd
 import numpy as np
@@ -100,11 +101,30 @@ def aggregate(layers: dict[str, np.ndarray], k: int, min_valid: float = 0.5) -> 
     return df[df.valid_frac >= min_valid].reset_index(drop=True)
 
 
-def osm_lines(bbox, tags: dict) -> gpd.GeoSeries:
+# The main Overpass server rate-limits and sometimes stops answering for minutes. Pieces already
+# downloaded are cached, so retrying is cheap; if the main server stays down, use public mirrors.
+OVERPASS_SERVERS = ["https://overpass-api.de/api", "https://overpass.kumi.systems/api",
+                    "https://overpass.private.coffee/api"]
+
+
+def osm_lines(bbox, tags: dict, attempts_per_server: int = 2) -> gpd.GeoSeries:
     min_lon, min_lat, max_lon, max_lat = bbox
-    g = ox.features_from_bbox(bbox=(min_lon, min_lat, max_lon, max_lat), tags=tags)
-    g = g[g.geom_type.isin(["LineString", "MultiLineString"])]
-    return g.geometry
+    last: Exception | None = None
+    for server in OVERPASS_SERVERS:
+        ox.settings.overpass_url = server
+        for attempt in range(1, attempts_per_server + 1):
+            try:
+                g = ox.features_from_bbox(bbox=(min_lon, min_lat, max_lon, max_lat), tags=tags)
+                g = g[g.geom_type.isin(["LineString", "MultiLineString"])]
+                return g.geometry
+            except Exception as e:  # noqa: BLE001  (timeouts, 429s, 504s all look different)
+                last = e
+                print(f"  {server} failed ({type(e).__name__}); "
+                      f"{'retrying in 90 s' if attempt < attempts_per_server else 'trying next server'} ...")
+                if attempt < attempts_per_server:
+                    time.sleep(90)
+    raise SystemExit(f"All Overpass servers failed ({last}). Wait 15 minutes and re-run `python run_week2.py`; "
+                     "finished pieces are cached.")
 
 
 def main() -> None:

@@ -27,7 +27,7 @@ try:
     ox.settings.log_console = True
     ox.settings.use_cache = True
     ox.settings.cache_folder = str(RAW / "osm_cache")
-    ox.settings.requests_timeout = 300
+    ox.settings.requests_timeout = 180   # a hung server fails in 3 min, not 5
     ox.settings.max_query_area_size = 5e9  # main-roads-only query is light; keep it to 1 request
 except ImportError:  # pragma: no cover
     pass
