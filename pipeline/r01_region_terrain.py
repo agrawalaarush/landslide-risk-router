@@ -11,6 +11,7 @@ Output: data/interim/cells.parquet, data/interim/cell_grid.json, data/interim/re
 from __future__ import annotations
 
 import math
+import os
 import time
 
 import geopandas as gpd
@@ -179,7 +180,10 @@ def main() -> None:
     layers["dist_river"] = (distance_transform_edt(~streams) * res).astype("float32")
 
     print("Roads from OpenStreetMap (cached after the first run) ...")
-    roads = osm_lines(rc["bbox"], {"highway": rc["osm_road_types"]})
+    skip = os.environ.get("LRR_SKIP_ROADS") == "1"
+    roads = None if skip else osm_lines(rc["bbox"], {"highway": rc["osm_road_types"]})
+    if skip:
+        print("  skipped (LRR_SKIP_ROADS=1)")
     if roads is None:
         layers["dist_road"] = np.full(dem.shape, np.nan, dtype="float32")   # XGBoost handles missing values
     else:
