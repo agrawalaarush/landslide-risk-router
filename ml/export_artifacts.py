@@ -23,7 +23,7 @@ FEATURE_LABELS = {
     "slope_p90": "steepest slopes", "steep_frac_30": "share of ground steeper than 30°",
     "curv_mean": "slope shape", "concave_frac": "hollows that collect water",
     "aspect_sin": "slope direction (E–W)", "aspect_cos": "slope direction (N–S)",
-    "dist_river_m": "distance to river", "dist_road_m": "distance to road cuts",
+    "dist_river_m": "distance to stream or river", "dist_road_m": "distance to road cuts",
 }
 
 

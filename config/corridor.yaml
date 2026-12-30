@@ -42,6 +42,7 @@ region:
   bbox: [77.80, 29.85, 80.10, 31.30]   # Dehradun, Tehri, Uttarkashi, Rudraprayag, Chamoli, Pauri
   dem_res_m: 90                        # GLO-90 is plenty for 1 km cells and ~10x lighter than GLO-30
   cell_m: 990                          # 11 x 90 m pixels per cell (~1 km)
+  stream_min_area_km2: 1.0             # land draining through a pixel before it counts as a stream
   osm_road_types: [trunk, primary, secondary, tertiary]
 
 labels:
